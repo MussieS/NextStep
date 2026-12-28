@@ -20,6 +20,10 @@ builder.Services.AddScoped<IOpportunityRepository, OpportunityRepository>();
 
 builder.Services.AddScoped<OpportunityService>();
 
+builder.Services.AddScoped<IStudentProfileRepository, StudentProfileRepository>();
+
+builder.Services.AddScoped<StudentProfileService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

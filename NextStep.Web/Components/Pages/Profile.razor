@@ -1,0 +1,186 @@
+@page "/profile"
+
+@using NextStep.Web.Models
+@using NextStep.Web.Enums
+@using NextStep.Web.Services
+
+@inject StudentProfileService ProfileService
+
+<PageTitle>Student Profile</PageTitle>
+
+<h1>Student Profile</h1>
+
+<p>Manage your academic qualifications and eligibility information.</p>
+
+@if (isLoading)
+{
+    <p>Loading profile...</p>
+}
+else
+{
+    <EditForm Model="profile"
+              OnValidSubmit="SaveProfile"
+              FormName="StudentProfileForm">
+
+        <h4>Personal Information</h4>
+
+        <div class="mb-3">
+            <label>Full Name</label>
+            <InputText class="form-control"
+                       @bind-Value="profile.FullName" />
+        </div>
+
+        <div class="mb-3">
+            <label>University</label>
+            <InputText class="form-control"
+                       @bind-Value="profile.University" />
+        </div>
+
+        <hr />
+
+        <h4>Academic Information</h4>
+
+        <div class="row">
+
+            <div class="col-md-6 mb-3">
+                <label>Primary Major</label>
+                <InputText class="form-control"
+                           @bind-Value="profile.PrimaryMajor" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label>Secondary Major</label>
+                <InputText class="form-control"
+                           @bind-Value="profile.SecondaryMajor" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label>Minor</label>
+                <InputText class="form-control"
+                           @bind-Value="profile.Minor" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label>GPA</label>
+                <InputNumber class="form-control"
+                             step="0.01"
+                             @bind-Value="profile.GPA" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label>Expected Graduation Date</label>
+                <InputDate class="form-control"
+                           @bind-Value="profile.GraduationDate" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label>Actuarial Exams Passed</label>
+                <InputNumber class="form-control"
+                             @bind-Value="profile.ActuarialExamsPassed" />
+            </div>
+
+        </div>
+
+        <hr />
+
+        <h4>Eligibility Information</h4>
+
+        <div class="mb-3">
+            <label>Residency Status</label>
+
+            <InputSelect class="form-select"
+                         @bind-Value="profile.ResidencyStatus">
+
+                @foreach (var status in Enum.GetValues<ResidencyStatus>())
+                {
+                    <option value="@status">@status</option>
+                }
+
+            </InputSelect>
+        </div>
+
+        <div class="mb-3">
+            <label>Work Authorization</label>
+
+            <InputSelect class="form-select"
+                         @bind-Value="profile.WorkAuthorization">
+
+                @foreach (var authorization in Enum.GetValues<WorkAuthorization>())
+                {
+                    <option value="@authorization">
+                        @authorization
+                    </option>
+                }
+
+            </InputSelect>
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary"
+                disabled="@isSaving">
+
+            @(isSaving ? "Saving..." : "Save Profile")
+
+        </button>
+
+    </EditForm>
+}
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert alert-info mt-3">
+        @message
+    </div>
+}
+
+@code {
+
+    private StudentProfile profile = new();
+
+    private string message = string.Empty;
+
+    private bool isLoading = true;
+
+    private bool isSaving = false;
+
+
+    // Load the existing profile when the page opens.
+    protected override async Task OnInitializedAsync()
+    {
+        var existingProfile = await ProfileService.GetAsync();
+
+        if (existingProfile != null)
+        {
+            profile = existingProfile;
+        }
+
+        isLoading = false;
+    }
+
+
+    // Validate and save the student profile.
+    private async Task SaveProfile()
+    {
+        if (isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            await ProfileService.SaveAsync(profile);
+
+            message = "Profile saved successfully.";
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
