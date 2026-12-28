@@ -1,6 +1,9 @@
 using NextStep.Web.Components;
 using Microsoft.EntityFrameworkCore;
 using NextStep.Web.Data;
+using NextStep.Web.Interfaces;
+using NextStep.Web.Repositories;
+using NextStep.Web.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
@@ -11,6 +14,11 @@ builder.Services.AddRazorComponents()
 builder.Services.AddDbContextFactory<NextStepDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Register repository and service.
+builder.Services.AddScoped<IOpportunityRepository, OpportunityRepository>();
+
+builder.Services.AddScoped<OpportunityService>();
 
 var app = builder.Build();
 
