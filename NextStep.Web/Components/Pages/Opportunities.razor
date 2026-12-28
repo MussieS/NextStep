@@ -3,18 +3,20 @@
 @using NextStep.Web.Models
 @using NextStep.Web.Enums
 @using NextStep.Web.Services
+@using Microsoft.JSInterop
 
 @inject OpportunityService OpportunityService
+@inject IJSRuntime JS
 
 <PageTitle>My Opportunities</PageTitle>
 
 <h1>My Opportunities</h1>
 
-<h3>Add Opportunity</h3>
+<h3>@(isEditing ? "Edit Opportunity" : "Add Opportunity")</h3>
 
 <EditForm Model="newOpportunity"
-          OnValidSubmit="AddOpportunity"
-          FormName="AddOpportunity">
+          OnValidSubmit="SaveOpportunity"
+          FormName="OpportunityForm">
 
     <div class="mb-3">
         <label>Opportunity Title</label>
@@ -30,6 +32,7 @@
 
     <div class="mb-3">
         <label>Opportunity Type</label>
+
         <InputSelect class="form-select"
                      @bind-Value="newOpportunity.Type">
 
@@ -74,13 +77,47 @@
                        @bind-Value="newOpportunity.Notes" />
     </div>
 
+    <div class="mb-3">
+        <label>Application Status</label>
+
+        <InputSelect class="form-select"
+                     @bind-Value="newOpportunity.Status">
+
+            @foreach (var status in Enum.GetValues<ApplicationStatus>())
+            {
+                <option value="@status">@status</option>
+            }
+
+        </InputSelect>
+    </div>
+
+    @* Display the appropriate button based on the current mode. *@
+
     <button type="submit"
             class="btn btn-primary"
             disabled="@isSaving">
-        Add Opportunity
+
+        @(isEditing ? "Save Changes" : "Add Opportunity")
+
     </button>
 
+    @* Only display the Cancel button when editing. *@
+
+    @if (isEditing)
+    {
+        <button type="button"
+                class="btn btn-secondary ms-2"
+                disabled="@isSaving"
+                @onclick="CancelEdit">
+
+            Cancel
+
+        </button>
+    }
+
 </EditForm>
+
+@* Display feedback messages. *@
 
 @if (!string.IsNullOrEmpty(message))
 {
@@ -99,60 +136,101 @@
 }
 else
 {
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Title</th>
-                <th>Organization</th>
-                <th>Type</th>
-                <th>Location</th>
-                <th>Deadline</th>
-                <th>Status</th>
-            </tr>
-        </thead>
+    <div class="table-responsive">
+        <table class="table table-striped">
 
-        <tbody>
-            @foreach (var opportunity in opportunities)
-            {
+            <thead>
                 <tr>
-                    <td>@opportunity.Title</td>
-                    <td>@opportunity.Organization</td>
-                    <td>@opportunity.Type</td>
-                    <td>@opportunity.Location</td>
-                    <td>
-                        @(opportunity.Deadline?.ToString("MMM d, yyyy")
-                          ?? "Not specified")
-                    </td>
-                    <td>@opportunity.Status</td>
+                    <th>Title</th>
+                    <th>Organization</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+
+            <tbody>
+
+                @foreach (var opportunity in opportunities)
+                {
+                    <tr>
+                        <td>@opportunity.Title</td>
+
+                        <td>@opportunity.Organization</td>
+
+                        <td>@opportunity.Type</td>
+
+                        <td>@opportunity.Location</td>
+
+                        <td>
+                            @(opportunity.Deadline?.ToString("MMM d, yyyy")
+                                ?? "Not specified")
+                        </td>
+
+                        <td>@opportunity.Status</td>
+
+                        <td>
+                            <button class="btn btn-warning btn-sm me-2"
+                                    disabled="@isSaving"
+                                    @onclick="() => EditOpportunity(opportunity.Id)">
+
+                                Edit
+
+                            </button>
+
+                            <button class="btn btn-danger btn-sm"
+                                    disabled="@isSaving"
+                                    @onclick="() => DeleteOpportunity(opportunity.Id)">
+
+                                Delete
+
+                            </button>
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+    </div>
 }
 
 @code {
+
+    // Stores all opportunities retrieved from the database.
     private List<Opportunity> opportunities = new();
 
+    // Stores the information entered into the form.
     private Opportunity newOpportunity = new();
 
+    // Stores feedback and validation messages.
     private string message = string.Empty;
 
+    // Prevents multiple simultaneous save operations.
     private bool isSaving = false;
 
-    // Load opportunities when the page opens.
+    // Determines whether an existing opportunity is being edited.
+    private bool isEditing => newOpportunity.Id != 0;
+
+
+    // Runs when the page is initialized.
     protected override async Task OnInitializedAsync()
     {
         await LoadOpportunities();
     }
 
-    // Retrieve all opportunities from the service.
+
+    // Retrieves all opportunities through the service layer.
     private async Task LoadOpportunities()
     {
         opportunities = await OpportunityService.GetAllAsync();
     }
 
-    // Save a new opportunity.
-    private async Task AddOpportunity()
+
+    // Creates a new opportunity or updates an existing one.
+    private async Task SaveOpportunity()
     {
         if (isSaving)
         {
@@ -163,21 +241,111 @@ else
 
         try
         {
-            newOpportunity.DateAdded = DateTime.Now;
+            if (isEditing)
+            {
+                // Update an existing opportunity.
+                bool updated = await OpportunityService
+                    .UpdateAsync(newOpportunity);
 
-            await OpportunityService.AddAsync(newOpportunity);
+                if (!updated)
+                {
+                    message = "Opportunity not found.";
+                    return;
+                }
 
-            message = "Opportunity added successfully.";
+                message = "Opportunity updated successfully.";
+            }
+            else
+            {
+                // Record when the opportunity was added.
+                newOpportunity.DateAdded = DateTime.Now;
 
-            // Clear the form.
+                // Add the new opportunity.
+                await OpportunityService.AddAsync(newOpportunity);
+
+                message = "Opportunity added successfully.";
+            }
+
+            // Reset the form.
             newOpportunity = new Opportunity();
 
-            // Refresh the saved opportunities.
+            // Refresh the opportunity table.
             await LoadOpportunities();
         }
         catch (ArgumentException ex)
         {
+            // Display validation errors from the service layer.
             message = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+
+    // Retrieves an existing opportunity and loads it into the form.
+    private async Task EditOpportunity(int id)
+    {
+        var opportunity = await OpportunityService.GetByIdAsync(id);
+
+        if (opportunity == null)
+        {
+            message = "Opportunity not found.";
+            return;
+        }
+
+        // Populate the form with the selected opportunity.
+        newOpportunity = opportunity;
+
+        message = string.Empty;
+    }
+
+
+    // Cancels editing without saving any changes.
+    private void CancelEdit()
+    {
+        newOpportunity = new Opportunity();
+
+        message = string.Empty;
+    }
+
+
+    // Deletes an opportunity after the user confirms.
+    private async Task DeleteOpportunity(int id)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Are you sure you want to delete this opportunity?");
+
+        if (!confirmed || isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            bool deleted = await OpportunityService.DeleteAsync(id);
+
+            if (deleted)
+            {
+                // Reset the form if the deleted record was being edited.
+                if (newOpportunity.Id == id)
+                {
+                    newOpportunity = new Opportunity();
+                }
+
+                message = "Opportunity deleted successfully.";
+
+                // Refresh the table.
+                await LoadOpportunities();
+            }
+            else
+            {
+                message = "Opportunity not found.";
+            }
         }
         finally
         {
