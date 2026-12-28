@@ -12,4 +12,6 @@ public class NextStepDbContext : DbContext
     }
 
     public DbSet<Opportunity> Opportunities { get; set; }
+
+    public DbSet<StudentProfile> StudentProfiles { get; set; }
 }

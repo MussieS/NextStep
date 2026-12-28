@@ -15,7 +15,7 @@ namespace NextStep.Web.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("NextStep.Web.Models.Opportunity", b =>
                 {
@@ -62,6 +62,52 @@ namespace NextStep.Web.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Opportunities");
+                });
+
+            modelBuilder.Entity("NextStep.Web.Models.StudentProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ActuarialExamsPassed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("GPA")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime?>("GraduationDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Minor")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PrimaryMajor")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ResidencyStatus")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SecondaryMajor")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("University")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("WorkAuthorization")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("StudentProfiles");
                 });
 #pragma warning restore 612, 618
         }
