@@ -192,6 +192,93 @@
 
 <h3>Saved Opportunities</h3>
 
+<div class="row mb-3">
+    <div class="col-md-12 mb-3">
+        <label>Search Opportunities</label>
+        <input class="form-control"
+               placeholder="Search title, organization, location, or description"
+               @bind="searchTerm"
+               @bind:event="oninput"
+               @bind:after="HideEligibilityDetailsIfFilteredOut" />
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <label>Opportunity Type</label>
+        <select class="form-select"
+                @bind="selectedOpportunityType"
+                @bind:after="HideEligibilityDetailsIfFilteredOut">
+            <option value="All">All Types</option>
+
+            @foreach (var opportunityType in
+                Enum.GetValues<OpportunityType>())
+            {
+                <option value="@opportunityType">@opportunityType</option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <label>Application Status</label>
+        <select class="form-select"
+                @bind="selectedApplicationStatus"
+                @bind:after="HideEligibilityDetailsIfFilteredOut">
+            <option value="All">All Statuses</option>
+
+            @foreach (var applicationStatus in
+                Enum.GetValues<ApplicationStatus>())
+            {
+                <option value="@applicationStatus">
+                    @applicationStatus
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <label>Eligibility</label>
+        <select class="form-select"
+                @bind="selectedEligibilityFilter"
+                @bind:after="HideEligibilityDetailsIfFilteredOut">
+            <option value="All">All Eligibility Results</option>
+
+            @foreach (var status in Enum.GetValues<EligibilityStatus>()
+                .Where(status => status != EligibilityStatus.NotApplicable))
+            {
+                <option value="@status">
+                    @GetOverallStatusLabel(status)
+                </option>
+            }
+
+            <option value="ProfileRequired">Profile Required</option>
+        </select>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <label>Sort By</label>
+        <select class="form-select"
+                @bind="selectedSortOrder"
+                @bind:after="HideEligibilityDetailsIfFilteredOut">
+            <option value="DateAddedNewest">Date Added: Newest First</option>
+            <option value="DateAddedOldest">Date Added: Oldest First</option>
+            <option value="DeadlineEarliest">Deadline: Earliest First</option>
+            <option value="DeadlineLatest">Deadline: Latest First</option>
+            <option value="TitleAZ">Title: A-Z</option>
+        </select>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="mb-0">
+        Showing @filteredOpportunities.Count of @opportunities.Count
+        opportunities
+    </p>
+
+    <button class="btn btn-secondary"
+            @onclick="ClearFilters">
+        Clear Filters
+    </button>
+</div>
+
 @if (studentProfile == null)
 {
     <div class="alert alert-warning">
@@ -209,6 +296,10 @@
 @if (opportunities.Count == 0)
 {
     <p>No opportunities found.</p>
+}
+else if (filteredOpportunities.Count == 0)
+{
+    <p>No opportunities match your search and filters.</p>
 }
 else
 {
@@ -230,7 +321,7 @@ else
 
             <tbody>
 
-                @foreach (var opportunity in opportunities)
+                @foreach (var opportunity in filteredOpportunities)
                 {
                     <tr>
                         <td>@opportunity.Title</td>
@@ -365,6 +456,13 @@ else
     // Stores all opportunities retrieved from the database.
     private List<Opportunity> opportunities = new();
 
+    // Stores the current search and filter selections.
+    private string searchTerm = string.Empty;
+    private string selectedOpportunityType = "All";
+    private string selectedApplicationStatus = "All";
+    private string selectedEligibilityFilter = "All";
+    private string selectedSortOrder = "DateAddedNewest";
+
     // Stores the saved student profile, if one exists.
     private StudentProfile? studentProfile;
 
@@ -388,6 +486,98 @@ else
     private bool isEditing => newOpportunity.Id != 0;
 
 
+    // Creates a filtered and sorted collection without changing opportunities.
+    private List<Opportunity> filteredOpportunities
+    {
+        get
+        {
+            IEnumerable<Opportunity> filtered = opportunities;
+            string normalizedSearch = searchTerm.Trim();
+
+            if (!string.IsNullOrEmpty(normalizedSearch))
+            {
+                filtered = filtered.Where(opportunity =>
+                    opportunity.Title.Contains(
+                        normalizedSearch,
+                        StringComparison.OrdinalIgnoreCase) ||
+                    opportunity.Organization.Contains(
+                        normalizedSearch,
+                        StringComparison.OrdinalIgnoreCase) ||
+                    opportunity.Location.Contains(
+                        normalizedSearch,
+                        StringComparison.OrdinalIgnoreCase) ||
+                    opportunity.Description.Contains(
+                        normalizedSearch,
+                        StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (selectedOpportunityType != "All")
+            {
+                filtered = filtered.Where(opportunity =>
+                    opportunity.Type.ToString() ==
+                    selectedOpportunityType);
+            }
+
+            if (selectedApplicationStatus != "All")
+            {
+                filtered = filtered.Where(opportunity =>
+                    opportunity.Status.ToString() ==
+                    selectedApplicationStatus);
+            }
+
+            if (selectedEligibilityFilter == "ProfileRequired")
+            {
+                filtered = filtered.Where(opportunity =>
+                    studentProfile == null);
+            }
+            else if (selectedEligibilityFilter != "All")
+            {
+                EligibilityStatus selectedStatus =
+                    Enum.Parse<EligibilityStatus>(
+                        selectedEligibilityFilter);
+
+                filtered = filtered.Where(opportunity =>
+                    studentProfile != null &&
+                    eligibilityResults.TryGetValue(
+                        opportunity.Id,
+                        out var evaluation) &&
+                    evaluation.OverallStatus == selectedStatus);
+            }
+
+            return selectedSortOrder switch
+            {
+                "DateAddedOldest" =>
+                    filtered.OrderBy(opportunity =>
+                        opportunity.DateAdded).ToList(),
+                "DeadlineEarliest" =>
+                    filtered
+                        .OrderBy(opportunity =>
+                            !opportunity.Deadline.HasValue)
+                        .ThenBy(opportunity =>
+                            opportunity.Deadline)
+                        .ToList(),
+                "DeadlineLatest" =>
+                    filtered
+                        .OrderBy(opportunity =>
+                            !opportunity.Deadline.HasValue)
+                        .ThenByDescending(opportunity =>
+                            opportunity.Deadline)
+                        .ToList(),
+                "TitleAZ" =>
+                    filtered
+                        .OrderBy(opportunity => opportunity.Title,
+                            StringComparer.OrdinalIgnoreCase)
+                        .ToList(),
+                _ =>
+                    filtered
+                        .OrderByDescending(opportunity =>
+                            opportunity.DateAdded)
+                        .ToList()
+            };
+        }
+    }
+
+
     // Runs when the page is initialized.
     protected override async Task OnInitializedAsync()
     {
@@ -403,6 +593,8 @@ else
         opportunities = await OpportunityService.GetAllAsync();
 
         EvaluateOpportunities();
+
+        HideEligibilityDetailsIfFilteredOut();
     }
 
 
@@ -572,10 +764,35 @@ else
     }
 
 
+    // Clears details when the selected opportunity is no longer visible.
+    private void HideEligibilityDetailsIfFilteredOut()
+    {
+        if (selectedOpportunityId.HasValue &&
+            !filteredOpportunities.Any(opportunity =>
+                opportunity.Id == selectedOpportunityId.Value))
+        {
+            selectedOpportunityId = null;
+        }
+    }
+
+
+    // Resets all search, filter, and sorting selections.
+    private void ClearFilters()
+    {
+        searchTerm = string.Empty;
+        selectedOpportunityType = "All";
+        selectedApplicationStatus = "All";
+        selectedEligibilityFilter = "All";
+        selectedSortOrder = "DateAddedNewest";
+
+        HideEligibilityDetailsIfFilteredOut();
+    }
+
+
     // Gets the currently selected opportunity from the refreshed list.
     private Opportunity? selectedOpportunity =>
         selectedOpportunityId.HasValue
-            ? opportunities.FirstOrDefault(opportunity =>
+            ? filteredOpportunities.FirstOrDefault(opportunity =>
                 opportunity.Id == selectedOpportunityId.Value)
             : null;
 
