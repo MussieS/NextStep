@@ -34,6 +34,10 @@ builder.Services.AddScoped<IEligibilityRule, ActuarialExamEligibilityRule>();
 
 builder.Services.AddScoped<EligibilityService>();
 
+builder.Services.AddScoped<DashboardService>();
+
+builder.Services.AddScoped<DeadlineService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

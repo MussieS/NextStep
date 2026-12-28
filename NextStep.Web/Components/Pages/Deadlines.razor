@@ -1,0 +1,251 @@
+@page "/deadlines"
+
+@using Microsoft.Data.Sqlite
+@using NextStep.Web.Enums
+@using NextStep.Web.Models
+@using NextStep.Web.Services
+
+@inject DeadlineService DeadlineService
+
+<PageTitle>Deadline Center</PageTitle>
+
+<div class="mb-4">
+    <h1>Deadline Center</h1>
+    <p class="text-muted mb-0">
+        Review deadlines for applications that are not yet submitted or closed.
+    </p>
+</div>
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading deadlines...</span>
+        </div>
+    </div>
+}
+else if (!string.IsNullOrEmpty(loadError))
+{
+    <div class="alert alert-danger">
+        <strong>Unable to load deadlines.</strong>
+        <div>@loadError</div>
+    </div>
+}
+else if (summary != null)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm deadline-summary overdue">
+                <div class="card-body">
+                    <div class="text-muted small">Overdue</div>
+                    <div class="fs-2 fw-semibold">
+                        @summary.OverdueCount
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm deadline-summary due-today">
+                <div class="card-body">
+                    <div class="text-muted small">Due Today</div>
+                    <div class="fs-2 fw-semibold">
+                        @summary.DueTodayCount
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm deadline-summary due-soon">
+                <div class="card-body">
+                    <div class="text-muted small">Due Soon</div>
+                    <div class="fs-2 fw-semibold">
+                        @summary.DueSoonCount
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm deadline-summary upcoming">
+                <div class="card-body">
+                    <div class="text-muted small">Upcoming</div>
+                    <div class="fs-2 fw-semibold">
+                        @summary.UpcomingCount
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @foreach (var group in GetDeadlineGroups())
+    {
+        <section class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 pt-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h2 class="h5 mb-0">@group.Title</h2>
+                    <span class="badge bg-secondary">
+                        @group.Items.Count
+                    </span>
+                </div>
+            </div>
+
+            <div class="card-body">
+                @if (group.Items.Count == 0)
+                {
+                    <p class="text-muted mb-0">
+                        No opportunities in this group.
+                    </p>
+                }
+                else
+                {
+                    @foreach (var item in group.Items)
+                    {
+                        <div class="deadline-list-item">
+                            <div>
+                                <div class="fw-semibold">
+                                    @item.Opportunity.Title
+                                </div>
+                                <div class="text-muted small">
+                                    @item.Opportunity.Organization
+                                    · @item.Opportunity.Type
+                                </div>
+                                <div class="text-muted small">
+                                    Status:
+                                    @GetApplicationStatusLabel(
+                                        item.Opportunity.Status)
+                                </div>
+                            </div>
+
+                            <div class="text-end">
+                                <span class="badge
+                                    @GetUrgencyBadgeClass(item.Urgency)">
+                                    @GetUrgencyLabel(item.Urgency)
+                                </span>
+
+                                <div class="mt-1">
+                                    @if (item.DeadlineDate.HasValue)
+                                    {
+                                        @item.DeadlineDate.Value.ToString(
+                                            "MMM d, yyyy")
+                                    }
+                                    else
+                                    {
+                                        <span>No deadline recorded</span>
+                                    }
+                                </div>
+
+                                <div class="text-muted small">
+                                    @GetDaysRemainingLabel(item)
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </section>
+    }
+
+    <a href="/opportunities" class="btn btn-primary">
+        Back to Opportunities
+    </a>
+}
+
+@code {
+    private DeadlineSummary? summary;
+    private bool isLoading = true;
+    private string loadError = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            summary = await DeadlineService.GetSummaryAsync();
+        }
+        catch (SqliteException ex)
+        {
+            loadError = ex.Message;
+        }
+        catch (InvalidOperationException ex)
+        {
+            loadError = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private List<DeadlineGroup> GetDeadlineGroups()
+    {
+        return new List<DeadlineGroup>
+        {
+            new("Overdue", summary!.Overdue),
+            new("Due Today", summary.DueToday),
+            new("Due Soon", summary.DueSoon),
+            new("Upcoming", summary.Upcoming),
+            new("Later", summary.Later),
+            new("Unspecified", summary.Unspecified)
+        };
+    }
+
+    private static string GetUrgencyBadgeClass(DeadlineUrgency urgency)
+    {
+        return urgency switch
+        {
+            DeadlineUrgency.Overdue => "bg-danger",
+            DeadlineUrgency.DueToday => "bg-warning text-dark",
+            DeadlineUrgency.DueSoon => "bg-primary",
+            DeadlineUrgency.Upcoming => "bg-info text-dark",
+            DeadlineUrgency.Later => "bg-secondary",
+            _ => "bg-light text-dark"
+        };
+    }
+
+    private static string GetUrgencyLabel(DeadlineUrgency urgency)
+    {
+        return urgency switch
+        {
+            DeadlineUrgency.DueToday => "Due Today",
+            DeadlineUrgency.DueSoon => "Due Soon",
+            _ => urgency.ToString()
+        };
+    }
+
+    private static string GetApplicationStatusLabel(
+        ApplicationStatus status)
+    {
+        return status switch
+        {
+            ApplicationStatus.NotApplied => "Not Applied",
+            ApplicationStatus.InProgress => "In Progress",
+            _ => status.ToString()
+        };
+    }
+
+    private static string GetDaysRemainingLabel(DeadlineItem item)
+    {
+        if (item.Urgency == DeadlineUrgency.Unspecified)
+        {
+            return "Deadline not specified";
+        }
+
+        if (item.DaysRemaining < 0)
+        {
+            int daysOverdue = Math.Abs(item.DaysRemaining);
+            return $"{daysOverdue} day(s) overdue";
+        }
+
+        if (item.DaysRemaining == 0)
+        {
+            return "Due today";
+        }
+
+        return $"{item.DaysRemaining} day(s) remaining";
+    }
+
+    private record DeadlineGroup(
+        string Title,
+        List<DeadlineItem> Items);
+}

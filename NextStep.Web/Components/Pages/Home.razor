@@ -1,7 +1,418 @@
-﻿@page "/"
+@page "/"
 
-<PageTitle>Home</PageTitle>
+@using Microsoft.Data.Sqlite
+@using NextStep.Web.Enums
+@using NextStep.Web.Models
+@using NextStep.Web.Services
 
-<h1>Hello, world!</h1>
+@inject DashboardService DashboardService
 
-Welcome to your new app.
+<PageTitle>NextStep Dashboard</PageTitle>
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading dashboard...</span>
+        </div>
+    </div>
+}
+else if (!string.IsNullOrEmpty(loadError))
+{
+    <div class="alert alert-danger">
+        <strong>Unable to load the dashboard.</strong>
+        <div>@loadError</div>
+    </div>
+}
+else if (summary != null)
+{
+    <section class="dashboard-hero card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h1 class="mb-2">NextStep Dashboard</h1>
+
+            @if (summary.HasStudentProfile)
+            {
+                <p class="lead mb-0">
+                    Welcome back, @summary.StudentName.
+                    Here is your opportunity overview.
+                </p>
+            }
+            else
+            {
+                <p class="lead mb-0">
+                    Welcome to NextStep. Create a student profile to personalize
+                    your eligibility overview.
+                </p>
+            }
+        </div>
+    </section>
+
+    @if (summary.TotalOpportunities == 0)
+    {
+        <div class="alert alert-info">
+            No opportunities have been saved yet.
+            <a href="/opportunities" class="alert-link">
+                Add your first opportunity
+            </a>
+            to begin tracking scholarships and internships.
+        </div>
+    }
+
+    @if (!summary.HasStudentProfile)
+    {
+        <div class="alert alert-warning">
+            <strong>Student profile required.</strong>
+            <a href="/profile" class="alert-link">
+                Create your student profile
+            </a>
+            to calculate personalized eligibility.
+        </div>
+    }
+
+    @if (summary.DeadlineSummary.OverdueCount > 0 ||
+         summary.DeadlineSummary.DueTodayCount > 0)
+    {
+        <div class="alert alert-danger d-flex flex-column flex-sm-row
+                    justify-content-between align-items-sm-center gap-2">
+            <div>
+                <strong>Deadline reminder:</strong>
+
+                @if (summary.DeadlineSummary.OverdueCount > 0)
+                {
+                    <span>
+                        @summary.DeadlineSummary.OverdueCount overdue
+                    </span>
+                }
+
+                @if (summary.DeadlineSummary.OverdueCount > 0 &&
+                     summary.DeadlineSummary.DueTodayCount > 0)
+                {
+                    <span> · </span>
+                }
+
+                @if (summary.DeadlineSummary.DueTodayCount > 0)
+                {
+                    <span>
+                        @summary.DeadlineSummary.DueTodayCount due today
+                    </span>
+                }
+            </div>
+
+            <a href="/deadlines" class="btn btn-outline-danger btn-sm">
+                View All Deadlines
+            </a>
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        @foreach (var card in GetSummaryCards())
+        {
+            <div class="col-sm-6 col-xl-4">
+                <div class="card summary-card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="text-muted small">@card.Label</div>
+                        <div class="fs-2 fw-semibold text-primary">
+                            @card.Count
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 pt-3">
+                    <h2 class="h5 mb-0">Application Status Breakdown</h2>
+                </div>
+
+                <div class="card-body">
+                    @foreach (var status in
+                        Enum.GetValues<ApplicationStatus>())
+                    {
+                        int count = summary.ApplicationStatusCounts[status];
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>
+                                    @GetApplicationStatusLabel(status)
+                                </span>
+                                <strong>@count</strong>
+                            </div>
+
+                            <div class="progress" style="height: 0.65rem;">
+                                <div class="progress-bar
+                                    @GetStatusBarClass(status)"
+                                     role="progressbar"
+                                     style="width:
+                                        @(GetStatusPercentage(count))%"
+                                     aria-label="@GetApplicationStatusLabel(status)"
+                                     aria-valuenow="@count"
+                                     aria-valuemin="0"
+                                     aria-valuemax="@summary.TotalOpportunities">
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 pt-3">
+                    <h2 class="h5 mb-0">Eligibility Overview</h2>
+                </div>
+
+                <div class="card-body">
+                    @if (summary.HasStudentProfile)
+                    {
+                        <div class="row g-3">
+                            <div class="col-4">
+                                <div class="eligibility-box eligible">
+                                    <div class="fs-3 fw-semibold">
+                                        @summary.EligibleOpportunities
+                                    </div>
+                                    <div>Eligible</div>
+                                </div>
+                            </div>
+
+                            <div class="col-4">
+                                <div class="eligibility-box not-eligible">
+                                    <div class="fs-3 fw-semibold">
+                                        @summary.NotEligibleOpportunities
+                                    </div>
+                                    <div>Not Eligible</div>
+                                </div>
+                            </div>
+
+                            <div class="col-4">
+                                <div class="eligibility-box needs-review">
+                                    <div class="fs-3 fw-semibold">
+                                        @summary.NeedsReviewOpportunities
+                                    </div>
+                                    <div>Needs Review</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="text-muted small mt-3 mb-0">
+                            Eligibility reflects the recorded opportunity
+                            requirements and is not a guarantee of final eligibility.
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="mb-2">
+                            Eligibility counts are unavailable without a student
+                            profile.
+                        </p>
+
+                        <a href="/profile" class="btn btn-primary">
+                            Create Student Profile
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 pt-3">
+                    <h2 class="h5 mb-0">Upcoming Deadlines</h2>
+                </div>
+
+                <div class="card-body">
+                    @if (summary.UpcomingDeadlines.Count == 0)
+                    {
+                        <p class="text-muted mb-0">
+                            No upcoming deadlines in the next 30 days.
+                        </p>
+                    }
+                    else
+                    {
+                        @foreach (var opportunity in
+                            summary.UpcomingDeadlines)
+                        {
+                            <div class="deadline-item">
+                                <div>
+                                    <a href="/opportunities"
+                                       class="fw-semibold text-decoration-none">
+                                        @opportunity.Title
+                                    </a>
+                                    <div class="text-muted small">
+                                        @opportunity.Organization
+                                    </div>
+                                </div>
+
+                                <div class="text-end">
+                                    <div>
+                                        @opportunity.Deadline?.ToString(
+                                            "MMM d, yyyy")
+                                    </div>
+                                    <div class="text-muted small">
+                                        @GetDaysRemainingLabel(
+                                            opportunity.DaysRemaining)
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 pt-3">
+                    <h2 class="h5 mb-0">Recently Added</h2>
+                </div>
+
+                <div class="card-body">
+                    @if (summary.RecentOpportunities.Count == 0)
+                    {
+                        <p class="text-muted mb-0">
+                            No recent opportunities to display.
+                        </p>
+                    }
+                    else
+                    {
+                        @foreach (var opportunity in
+                            summary.RecentOpportunities)
+                        {
+                            <div class="recent-item">
+                                <div>
+                                    <a href="/opportunities"
+                                       class="fw-semibold text-decoration-none">
+                                        @opportunity.Title
+                                    </a>
+                                    <div class="text-muted small">
+                                        @opportunity.Organization
+                                        · @opportunity.Type
+                                    </div>
+                                </div>
+
+                                <div class="text-end">
+                                    <div class="small">
+                                        @GetApplicationStatusLabel(
+                                            opportunity.Status)
+                                    </div>
+                                    <div class="text-muted small">
+                                        @opportunity.DateAdded.ToString(
+                                            "MMM d, yyyy")
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body d-flex flex-column flex-sm-row gap-3">
+            <a href="/opportunities" class="btn btn-primary">
+                Manage Opportunities
+            </a>
+
+            <a href="/profile" class="btn btn-outline-primary">
+                View Student Profile
+            </a>
+        </div>
+    </div>
+}
+
+@code {
+    private DashboardSummary? summary;
+    private bool isLoading = true;
+    private string loadError = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            summary = await DashboardService.GetSummaryAsync();
+        }
+        catch (SqliteException ex)
+        {
+            loadError = ex.Message;
+        }
+        catch (InvalidOperationException ex)
+        {
+            loadError = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private List<SummaryCard> GetSummaryCards()
+    {
+        return new List<SummaryCard>
+        {
+            new("Total Opportunities", summary!.TotalOpportunities),
+            new("Scholarships", summary.TotalScholarships),
+            new("Internships", summary.TotalInternships),
+            new("Submitted Applications", summary.SubmittedApplications),
+            new("Interviews", summary.Interviews),
+            new("Accepted Applications", summary.AcceptedApplications)
+        };
+    }
+
+    private int GetStatusPercentage(int count)
+    {
+        if (summary == null || summary.TotalOpportunities == 0)
+        {
+            return 0;
+        }
+
+        return count * 100 / summary.TotalOpportunities;
+    }
+
+    private static string GetStatusBarClass(ApplicationStatus status)
+    {
+        return status switch
+        {
+            ApplicationStatus.Accepted => "bg-success",
+            ApplicationStatus.Rejected => "bg-danger",
+            ApplicationStatus.Interview => "bg-info",
+            ApplicationStatus.Submitted => "bg-primary",
+            ApplicationStatus.InProgress => "bg-warning",
+            ApplicationStatus.Withdrawn => "bg-secondary",
+            _ => "bg-light"
+        };
+    }
+
+    private static string GetApplicationStatusLabel(
+        ApplicationStatus status)
+    {
+        return status switch
+        {
+            ApplicationStatus.NotApplied => "Not Applied",
+            ApplicationStatus.InProgress => "In Progress",
+            _ => status.ToString()
+        };
+    }
+
+    private static string GetDaysRemainingLabel(int daysRemaining)
+    {
+        if (daysRemaining == 0)
+        {
+            return "Today";
+        }
+
+        if (daysRemaining == 1)
+        {
+            return "1 day remaining";
+        }
+
+        return $"{daysRemaining} days remaining";
+    }
+
+    private record SummaryCard(string Label, int Count);
+}

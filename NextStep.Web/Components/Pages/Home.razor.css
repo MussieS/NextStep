@@ -1,0 +1,56 @@
+.dashboard-hero {
+    background: linear-gradient(135deg, #eef6ff, #ffffff);
+    border-left: 0.35rem solid #1b6ec2;
+}
+
+.summary-card {
+    border-left: 0.25rem solid #1b6ec2;
+}
+
+.eligibility-box {
+    border-radius: 0.5rem;
+    padding: 1rem 0.5rem;
+    text-align: center;
+}
+
+.eligible {
+    background-color: #d1e7dd;
+    color: #0f5132;
+}
+
+.not-eligible {
+    background-color: #f8d7da;
+    color: #842029;
+}
+
+.needs-review {
+    background-color: #fff3cd;
+    color: #664d03;
+}
+
+.deadline-item,
+.recent-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.deadline-item:last-child,
+.recent-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+@media (max-width: 575.98px) {
+    .deadline-item,
+    .recent-item {
+        flex-direction: column;
+    }
+
+    .deadline-item .text-end,
+    .recent-item .text-end {
+        text-align: start !important;
+    }
+}

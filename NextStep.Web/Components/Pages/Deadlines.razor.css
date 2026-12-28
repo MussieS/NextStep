@@ -1,0 +1,42 @@
+.deadline-summary {
+    border-left: 0.25rem solid;
+}
+
+.deadline-summary.overdue {
+    border-left-color: #dc3545;
+}
+
+.deadline-summary.due-today {
+    border-left-color: #ffc107;
+}
+
+.deadline-summary.due-soon {
+    border-left-color: #0d6efd;
+}
+
+.deadline-summary.upcoming {
+    border-left-color: #0dcaf0;
+}
+
+.deadline-list-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.deadline-list-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+@media (max-width: 575.98px) {
+    .deadline-list-item {
+        flex-direction: column;
+    }
+
+    .deadline-list-item .text-end {
+        text-align: start !important;
+    }
+}
