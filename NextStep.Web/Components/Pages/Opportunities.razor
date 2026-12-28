@@ -1,0 +1,187 @@
+@page "/opportunities"
+
+@using NextStep.Web.Models
+@using NextStep.Web.Enums
+@using NextStep.Web.Services
+
+@inject OpportunityService OpportunityService
+
+<PageTitle>My Opportunities</PageTitle>
+
+<h1>My Opportunities</h1>
+
+<h3>Add Opportunity</h3>
+
+<EditForm Model="newOpportunity"
+          OnValidSubmit="AddOpportunity"
+          FormName="AddOpportunity">
+
+    <div class="mb-3">
+        <label>Opportunity Title</label>
+        <InputText class="form-control"
+                   @bind-Value="newOpportunity.Title" />
+    </div>
+
+    <div class="mb-3">
+        <label>Organization</label>
+        <InputText class="form-control"
+                   @bind-Value="newOpportunity.Organization" />
+    </div>
+
+    <div class="mb-3">
+        <label>Opportunity Type</label>
+        <InputSelect class="form-select"
+                     @bind-Value="newOpportunity.Type">
+
+            <option value="@OpportunityType.Scholarship">
+                Scholarship
+            </option>
+
+            <option value="@OpportunityType.Internship">
+                Internship
+            </option>
+
+        </InputSelect>
+    </div>
+
+    <div class="mb-3">
+        <label>Location</label>
+        <InputText class="form-control"
+                   @bind-Value="newOpportunity.Location" />
+    </div>
+
+    <div class="mb-3">
+        <label>Application Deadline</label>
+        <InputDate class="form-control"
+                   @bind-Value="newOpportunity.Deadline" />
+    </div>
+
+    <div class="mb-3">
+        <label>Application URL</label>
+        <InputText class="form-control"
+                   @bind-Value="newOpportunity.ApplicationUrl" />
+    </div>
+
+    <div class="mb-3">
+        <label>Description</label>
+        <InputTextArea class="form-control"
+                       @bind-Value="newOpportunity.Description" />
+    </div>
+
+    <div class="mb-3">
+        <label>Notes</label>
+        <InputTextArea class="form-control"
+                       @bind-Value="newOpportunity.Notes" />
+    </div>
+
+    <button type="submit"
+            class="btn btn-primary"
+            disabled="@isSaving">
+        Add Opportunity
+    </button>
+
+</EditForm>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert alert-info mt-3">
+        @message
+    </div>
+}
+
+<hr />
+
+<h3>Saved Opportunities</h3>
+
+@if (opportunities.Count == 0)
+{
+    <p>No opportunities found.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Organization</th>
+                <th>Type</th>
+                <th>Location</th>
+                <th>Deadline</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var opportunity in opportunities)
+            {
+                <tr>
+                    <td>@opportunity.Title</td>
+                    <td>@opportunity.Organization</td>
+                    <td>@opportunity.Type</td>
+                    <td>@opportunity.Location</td>
+                    <td>
+                        @(opportunity.Deadline?.ToString("MMM d, yyyy")
+                          ?? "Not specified")
+                    </td>
+                    <td>@opportunity.Status</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Opportunity> opportunities = new();
+
+    private Opportunity newOpportunity = new();
+
+    private string message = string.Empty;
+
+    private bool isSaving = false;
+
+    // Load opportunities when the page opens.
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOpportunities();
+    }
+
+    // Retrieve all opportunities from the service.
+    private async Task LoadOpportunities()
+    {
+        opportunities = await OpportunityService.GetAllAsync();
+    }
+
+    // Save a new opportunity.
+    private async Task AddOpportunity()
+    {
+        if (isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            newOpportunity.DateAdded = DateTime.Now;
+
+            await OpportunityService.AddAsync(newOpportunity);
+
+            message = "Opportunity added successfully.";
+
+            // Clear the form.
+            newOpportunity = new Opportunity();
+
+            // Refresh the saved opportunities.
+            await LoadOpportunities();
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
