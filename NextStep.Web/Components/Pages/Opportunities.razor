@@ -14,27 +14,26 @@
 
 <h3>@(isEditing ? "Edit Opportunity" : "Add Opportunity")</h3>
 
-<EditForm Model="newOpportunity"
-          OnValidSubmit="SaveOpportunity"
-          FormName="OpportunityForm">
+
+<EditForm Model="newOpportunity" OnValidSubmit="SaveOpportunity" FormName="OpportunityForm">
+
+    @* General Information *@
+
+    <h4>General Information</h4>
 
     <div class="mb-3">
         <label>Opportunity Title</label>
-        <InputText class="form-control"
-                   @bind-Value="newOpportunity.Title" />
+        <InputText class="form-control" @bind-Value="newOpportunity.Title" />
     </div>
 
     <div class="mb-3">
         <label>Organization</label>
-        <InputText class="form-control"
-                   @bind-Value="newOpportunity.Organization" />
+        <InputText class="form-control" @bind-Value="newOpportunity.Organization" />
     </div>
 
     <div class="mb-3">
         <label>Opportunity Type</label>
-
-        <InputSelect class="form-select"
-                     @bind-Value="newOpportunity.Type">
+        <InputSelect class="form-select" @bind-Value="newOpportunity.Type">
 
             <option value="@OpportunityType.Scholarship">
                 Scholarship
@@ -49,39 +48,32 @@
 
     <div class="mb-3">
         <label>Location</label>
-        <InputText class="form-control"
-                   @bind-Value="newOpportunity.Location" />
+        <InputText class="form-control" @bind-Value="newOpportunity.Location" />
     </div>
 
     <div class="mb-3">
         <label>Application Deadline</label>
-        <InputDate class="form-control"
-                   @bind-Value="newOpportunity.Deadline" />
+        <InputDate class="form-control" @bind-Value="newOpportunity.Deadline" />
     </div>
 
     <div class="mb-3">
         <label>Application URL</label>
-        <InputText class="form-control"
-                   @bind-Value="newOpportunity.ApplicationUrl" />
+        <InputText class="form-control" @bind-Value="newOpportunity.ApplicationUrl" />
     </div>
 
     <div class="mb-3">
         <label>Description</label>
-        <InputTextArea class="form-control"
-                       @bind-Value="newOpportunity.Description" />
+        <InputTextArea class="form-control" @bind-Value="newOpportunity.Description" />
     </div>
 
     <div class="mb-3">
         <label>Notes</label>
-        <InputTextArea class="form-control"
-                       @bind-Value="newOpportunity.Notes" />
+        <InputTextArea class="form-control" @bind-Value="newOpportunity.Notes" />
     </div>
 
     <div class="mb-3">
         <label>Application Status</label>
-
-        <InputSelect class="form-select"
-                     @bind-Value="newOpportunity.Status">
+        <InputSelect class="form-select" @bind-Value="newOpportunity.Status">
 
             @foreach (var status in Enum.GetValues<ApplicationStatus>())
             {
@@ -91,24 +83,91 @@
         </InputSelect>
     </div>
 
-    @* Display the appropriate button based on the current mode. *@
+    @* Eligibility Requirements *@
 
-    <button type="submit"
-            class="btn btn-primary"
-            disabled="@isSaving">
+    <hr />
+
+    <h4>Eligibility Requirements</h4>
+
+    <p class="text-muted">
+        Leave optional requirements blank if they are not specified.
+    </p>
+
+    <div class="row">
+
+        <div class="col-md-6 mb-3">
+            <label>Minimum GPA</label>
+            <InputNumber class="form-control" step="0.01" @bind-Value="newOpportunity.MinimumGPA" />
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label>Minimum Actuarial Exams</label>
+            <InputNumber class="form-control" @bind-Value="newOpportunity.MinimumActuarialExams" />
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label>Earliest Graduation Date</label>
+            <InputDate class="form-control" @bind-Value="newOpportunity.EarliestGraduationDate" />
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label>Latest Graduation Date</label>
+            <InputDate class="form-control" @bind-Value="newOpportunity.LatestGraduationDate" />
+        </div>
+
+    </div>
+
+    <div class="mb-3">
+        <label>Eligible Majors</label>
+        <InputText class="form-control" placeholder="Mathematics, Computer Science, Statistics"
+                   @bind-Value="newOpportunity.EligibleMajors" />
+
+        <small class="text-muted">
+            Separate multiple majors with commas.
+        </small>
+    </div>
+
+    <div class="mb-3">
+        <label>Residency Requirement</label>
+
+        <InputSelect class="form-select" @bind-Value="newOpportunity.ResidencyRequirement">
+
+            @foreach (var requirement in Enum.GetValues<ResidencyRequirement>())
+            {
+                <option value="@requirement">
+                    @requirement
+                </option>
+            }
+
+        </InputSelect>
+    </div>
+
+    <div class="mb-3">
+        <label>Work Authorization Requirement</label>
+
+        <InputSelect class="form-select" @bind-Value="newOpportunity.WorkAuthorizationRequirement">
+
+            @foreach (var requirement in Enum.GetValues<WorkAuthorizationRequirement>())
+            {
+                <option value="@requirement">
+                    @requirement
+                </option>
+            }
+
+        </InputSelect>
+    </div>
+
+    @* Save and Cancel Buttons *@
+
+    <button type="submit" class="btn btn-primary" disabled="@isSaving">
 
         @(isEditing ? "Save Changes" : "Add Opportunity")
 
     </button>
 
-    @* Only display the Cancel button when editing. *@
-
     @if (isEditing)
     {
-        <button type="button"
-                class="btn btn-secondary ms-2"
-                disabled="@isSaving"
-                @onclick="CancelEdit">
+        <button type="button" class="btn btn-secondary ms-2" disabled="@isSaving" @onclick="CancelEdit">
 
             Cancel
 
@@ -116,6 +175,7 @@
     }
 
 </EditForm>
+
 
 @* Display feedback messages. *@
 

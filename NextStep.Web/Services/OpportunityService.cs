@@ -53,5 +53,31 @@ public class OpportunityService
         {
             throw new ArgumentException("Organization is required.");
         }
+
+        if (opportunity.MinimumGPA.HasValue &&
+            (!double.IsFinite(opportunity.MinimumGPA.Value) ||
+             opportunity.MinimumGPA.Value < 0 ||
+             opportunity.MinimumGPA.Value > 4.0))
+        {
+            throw new ArgumentException(
+                "Minimum GPA must be between 0 and 4.0.");
+        }
+
+        if (opportunity.MinimumActuarialExams.HasValue &&
+            opportunity.MinimumActuarialExams.Value < 0)
+        {
+            throw new ArgumentException(
+                "Minimum actuarial exams cannot be negative.");
+        }
+
+        if (opportunity.EarliestGraduationDate.HasValue &&
+            opportunity.LatestGraduationDate.HasValue &&
+            opportunity.EarliestGraduationDate.Value.Date >
+            opportunity.LatestGraduationDate.Value.Date)
+        {
+            throw new ArgumentException(
+                "Earliest graduation date cannot be after the latest graduation date.");
+        }
+
     }
 }

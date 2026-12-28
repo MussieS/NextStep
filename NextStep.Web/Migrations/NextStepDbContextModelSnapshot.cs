@@ -37,9 +37,25 @@ namespace NextStep.Web.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("EarliestGraduationDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EligibleMajors")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LatestGraduationDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("MinimumActuarialExams")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double?>("MinimumGPA")
+                        .HasColumnType("REAL");
 
                     b.Property<string>("Notes")
                         .IsRequired()
@@ -49,6 +65,9 @@ namespace NextStep.Web.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("ResidencyRequirement")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
 
@@ -57,6 +76,9 @@ namespace NextStep.Web.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Type")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("WorkAuthorizationRequirement")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
