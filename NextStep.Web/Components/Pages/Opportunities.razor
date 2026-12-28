@@ -6,6 +6,8 @@
 @using Microsoft.JSInterop
 
 @inject OpportunityService OpportunityService
+@inject StudentProfileService StudentProfileService
+@inject EligibilityService EligibilityService
 @inject IJSRuntime JS
 
 <PageTitle>My Opportunities</PageTitle>
@@ -190,6 +192,20 @@
 
 <h3>Saved Opportunities</h3>
 
+@if (studentProfile == null)
+{
+    <div class="alert alert-warning">
+        Create or update your
+        <a href="/profile">student profile</a>
+        before checking eligibility.
+    </div>
+}
+
+<p class="text-muted">
+    "Eligible" means the student meets the recorded requirements.
+    It is not a guarantee of final eligibility.
+</p>
+
 @if (opportunities.Count == 0)
 {
     <p>No opportunities found.</p>
@@ -207,6 +223,7 @@ else
                     <th>Location</th>
                     <th>Deadline</th>
                     <th>Status</th>
+                    <th>Eligibility</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -232,6 +249,25 @@ else
                         <td>@opportunity.Status</td>
 
                         <td>
+                            @if (studentProfile == null)
+                            {
+                                <span class="badge bg-secondary">
+                                    Profile Required
+                                </span>
+                            }
+                            else if (eligibilityResults.TryGetValue(
+                                opportunity.Id,
+                                out var evaluation))
+                            {
+                                <span class="badge @GetStatusBadgeClass(
+                                    evaluation.OverallStatus)">
+                                    @GetOverallStatusLabel(
+                                        evaluation.OverallStatus)
+                                </span>
+                            }
+                        </td>
+
+                        <td>
                             <button class="btn btn-warning btn-sm me-2"
                                     disabled="@isSaving"
                                     @onclick="() => EditOpportunity(opportunity.Id)">
@@ -247,6 +283,19 @@ else
                                 Delete
 
                             </button>
+
+                            @if (eligibilityResults.ContainsKey(opportunity.Id))
+                            {
+                                <button class="btn btn-info btn-sm ms-2"
+                                        @onclick="() =>
+                                            ToggleEligibilityDetails(opportunity.Id)">
+
+                                    @(selectedOpportunityId == opportunity.Id
+                                        ? "Hide Eligibility"
+                                        : "View Eligibility")
+
+                                </button>
+                            }
                         </td>
                     </tr>
                 }
@@ -257,10 +306,74 @@ else
     </div>
 }
 
+@if (selectedOpportunity != null &&
+     selectedEligibility != null)
+{
+    <div class="card mt-3">
+        <div class="card-body">
+            <h4>@selectedOpportunity.Title</h4>
+
+            <p>
+                <strong>Overall Status:</strong>
+                <span class="badge @GetStatusBadgeClass(
+                    selectedEligibility.OverallStatus)">
+                    @GetStatusDisplayName(
+                        selectedEligibility.OverallStatus)
+                </span>
+            </p>
+
+            <p>@selectedEligibility.Summary</p>
+
+            <p>
+                <strong>Passed:</strong> @selectedEligibility.PassedCount
+                &nbsp;
+                <strong>Failed:</strong> @selectedEligibility.FailedCount
+                &nbsp;
+                <strong>Needs Review:</strong>
+                @selectedEligibility.NeedsReviewCount
+                &nbsp;
+                <strong>Not Applicable:</strong>
+                @selectedEligibility.NotApplicableCount
+            </p>
+
+            <h5>Individual Requirements</h5>
+
+            @foreach (var result in selectedEligibility.Results)
+            {
+                <div class="border rounded p-3 mb-2">
+                    <p class="mb-1">
+                        <strong>@GetRuleDisplayName(result.RuleName)</strong>
+                        <span class="badge @GetStatusBadgeClass(result.Status)">
+                            @GetStatusDisplayName(result.Status)
+                        </span>
+                    </p>
+
+                    <p class="mb-0">@result.Message</p>
+                </div>
+            }
+
+            <button class="btn btn-secondary"
+                    @onclick="HideEligibilityDetails">
+                Hide Eligibility
+            </button>
+        </div>
+    </div>
+}
+
 @code {
 
     // Stores all opportunities retrieved from the database.
     private List<Opportunity> opportunities = new();
+
+    // Stores the saved student profile, if one exists.
+    private StudentProfile? studentProfile;
+
+    // Stores one evaluation per opportunity.
+    private Dictionary<int, EligibilityEvaluationResult>
+        eligibilityResults = new();
+
+    // Tracks which opportunity's details are currently visible.
+    private int? selectedOpportunityId;
 
     // Stores the information entered into the form.
     private Opportunity newOpportunity = new();
@@ -278,6 +391,8 @@ else
     // Runs when the page is initialized.
     protected override async Task OnInitializedAsync()
     {
+        studentProfile = await StudentProfileService.GetAsync();
+
         await LoadOpportunities();
     }
 
@@ -286,6 +401,27 @@ else
     private async Task LoadOpportunities()
     {
         opportunities = await OpportunityService.GetAllAsync();
+
+        EvaluateOpportunities();
+    }
+
+
+    // Evaluates opportunities only when the data is loaded or refreshed.
+    private void EvaluateOpportunities()
+    {
+        var profile = studentProfile;
+
+        if (profile == null)
+        {
+            eligibilityResults.Clear();
+            return;
+        }
+
+        eligibilityResults = opportunities.ToDictionary(
+            opportunity => opportunity.Id,
+            opportunity => EligibilityService.Evaluate(
+                profile,
+                opportunity));
     }
 
 
@@ -397,6 +533,11 @@ else
                     newOpportunity = new Opportunity();
                 }
 
+                if (selectedOpportunityId == id)
+                {
+                    selectedOpportunityId = null;
+                }
+
                 message = "Opportunity deleted successfully.";
 
                 // Refresh the table.
@@ -411,5 +552,100 @@ else
         {
             isSaving = false;
         }
+    }
+
+
+    // Toggles the details section for one opportunity.
+    private void ToggleEligibilityDetails(int opportunityId)
+    {
+        selectedOpportunityId =
+            selectedOpportunityId == opportunityId
+                ? null
+                : opportunityId;
+    }
+
+
+    // Hides the currently displayed eligibility details.
+    private void HideEligibilityDetails()
+    {
+        selectedOpportunityId = null;
+    }
+
+
+    // Gets the currently selected opportunity from the refreshed list.
+    private Opportunity? selectedOpportunity =>
+        selectedOpportunityId.HasValue
+            ? opportunities.FirstOrDefault(opportunity =>
+                opportunity.Id == selectedOpportunityId.Value)
+            : null;
+
+
+    // Gets the currently selected opportunity's evaluation.
+    private EligibilityEvaluationResult? selectedEligibility =>
+        selectedOpportunityId.HasValue &&
+        eligibilityResults.TryGetValue(
+            selectedOpportunityId.Value,
+            out var evaluation)
+            ? evaluation
+            : null;
+
+
+    // Converts status values to readable badge labels.
+    private static string GetOverallStatusLabel(
+        EligibilityStatus status)
+    {
+        return status switch
+        {
+            EligibilityStatus.Passed => "Eligible",
+            EligibilityStatus.Failed => "Not Eligible",
+            EligibilityStatus.NeedsReview => "Needs Review",
+            _ => "Unknown"
+        };
+    }
+
+
+    // Converts status values to readable detail labels.
+    private static string GetStatusDisplayName(
+        EligibilityStatus status)
+    {
+        return status switch
+        {
+            EligibilityStatus.Passed => "Passed",
+            EligibilityStatus.Failed => "Failed",
+            EligibilityStatus.NeedsReview => "Needs Review",
+            EligibilityStatus.NotApplicable => "Not Applicable",
+            _ => "Unknown"
+        };
+    }
+
+
+    // Selects a Bootstrap badge color for an eligibility status.
+    private static string GetStatusBadgeClass(
+        EligibilityStatus status)
+    {
+        return status switch
+        {
+            EligibilityStatus.Passed => "bg-success",
+            EligibilityStatus.Failed => "bg-danger",
+            EligibilityStatus.NeedsReview => "bg-warning text-dark",
+            EligibilityStatus.NotApplicable => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+
+
+    // Converts rule class names to readable requirement labels.
+    private static string GetRuleDisplayName(string ruleName)
+    {
+        return ruleName switch
+        {
+            "GpaEligibilityRule" => "GPA",
+            "MajorEligibilityRule" => "Major",
+            "GraduationEligibilityRule" => "Graduation Date",
+            "ResidencyEligibilityRule" => "Residency",
+            "WorkAuthorizationEligibilityRule" => "Work Authorization",
+            "ActuarialExamEligibilityRule" => "Actuarial Exams",
+            _ => ruleName
+        };
     }
 }

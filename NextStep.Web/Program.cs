@@ -1,6 +1,7 @@
 using NextStep.Web.Components;
 using Microsoft.EntityFrameworkCore;
 using NextStep.Web.Data;
+using NextStep.Web.EligibilityRules;
 using NextStep.Web.Interfaces;
 using NextStep.Web.Repositories;
 using NextStep.Web.Services;
@@ -23,6 +24,15 @@ builder.Services.AddScoped<OpportunityService>();
 builder.Services.AddScoped<IStudentProfileRepository, StudentProfileRepository>();
 
 builder.Services.AddScoped<StudentProfileService>();
+
+builder.Services.AddScoped<IEligibilityRule, GpaEligibilityRule>();
+builder.Services.AddScoped<IEligibilityRule, MajorEligibilityRule>();
+builder.Services.AddScoped<IEligibilityRule, GraduationEligibilityRule>();
+builder.Services.AddScoped<IEligibilityRule, ResidencyEligibilityRule>();
+builder.Services.AddScoped<IEligibilityRule, WorkAuthorizationEligibilityRule>();
+builder.Services.AddScoped<IEligibilityRule, ActuarialExamEligibilityRule>();
+
+builder.Services.AddScoped<EligibilityService>();
 
 var app = builder.Build();
 
