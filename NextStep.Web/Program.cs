@@ -1,10 +1,16 @@
 using NextStep.Web.Components;
-
+using Microsoft.EntityFrameworkCore;
+using NextStep.Web.Data;
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Add services to the container
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+// Register the database context factory
+builder.Services.AddDbContextFactory<NextStepDbContext>(options =>
+    options.UseSqlite(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
 
