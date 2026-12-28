@@ -1,0 +1,7 @@
+.progress {
+    border-radius: 0.5rem;
+}
+
+.table td {
+    min-width: 7rem;
+}

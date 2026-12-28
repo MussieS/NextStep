@@ -8,9 +8,12 @@
 
 <PageTitle>Student Profile</PageTitle>
 
-<h1>Student Profile</h1>
-
-<p>Manage your academic qualifications and eligibility information.</p>
+<div class="page-heading">
+    <h1>Student Profile</h1>
+    <p class="text-muted mb-0">
+        Manage your academic qualifications and eligibility information.
+    </p>
+</div>
 
 @if (isLoading)
 {
@@ -18,77 +21,90 @@
 }
 else
 {
-    <EditForm Model="profile"
-              OnValidSubmit="SaveProfile"
-              FormName="StudentProfileForm">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <EditForm Model="profile"
+                      OnValidSubmit="SaveProfile"
+                      FormName="StudentProfileForm">
 
-        <h4>Personal Information</h4>
+                <h2 class="h4 mb-3">Personal Information</h2>
 
-        <div class="mb-3">
-            <label>Full Name</label>
-            <InputText class="form-control"
-                       @bind-Value="profile.FullName" />
-        </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="full-name">Full Name</label>
+                        <InputText id="full-name"
+                                   class="form-control"
+                                   @bind-Value="profile.FullName" />
+                    </div>
 
-        <div class="mb-3">
-            <label>University</label>
-            <InputText class="form-control"
-                       @bind-Value="profile.University" />
-        </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="university">University</label>
+                        <InputText id="university"
+                                   class="form-control"
+                                   @bind-Value="profile.University" />
+                    </div>
+                </div>
 
-        <hr />
+                <hr class="my-4" />
 
-        <h4>Academic Information</h4>
+                <h2 class="h4 mb-3">Academic Information</h2>
 
         <div class="row">
 
             <div class="col-md-6 mb-3">
-                <label>Primary Major</label>
-                <InputText class="form-control"
+                <label for="primary-major">Primary Major</label>
+                <InputText id="primary-major"
+                           class="form-control"
                            @bind-Value="profile.PrimaryMajor" />
             </div>
 
             <div class="col-md-6 mb-3">
-                <label>Secondary Major</label>
-                <InputText class="form-control"
+                <label for="secondary-major">Secondary Major</label>
+                <InputText id="secondary-major"
+                           class="form-control"
                            @bind-Value="profile.SecondaryMajor" />
             </div>
 
             <div class="col-md-6 mb-3">
-                <label>Minor</label>
-                <InputText class="form-control"
+                <label for="minor">Minor</label>
+                <InputText id="minor"
+                           class="form-control"
                            @bind-Value="profile.Minor" />
             </div>
 
             <div class="col-md-6 mb-3">
-                <label>GPA</label>
-                <InputNumber class="form-control"
+                <label for="gpa">GPA</label>
+                <InputNumber id="gpa"
+                             class="form-control"
                              step="0.01"
                              @bind-Value="profile.GPA" />
             </div>
 
             <div class="col-md-6 mb-3">
-                <label>Expected Graduation Date</label>
-                <InputDate class="form-control"
+                <label for="graduation-date">Expected Graduation Date</label>
+                <InputDate id="graduation-date"
+                           class="form-control"
                            @bind-Value="profile.GraduationDate" />
             </div>
 
             <div class="col-md-6 mb-3">
-                <label>Actuarial Exams Passed</label>
-                <InputNumber class="form-control"
+                <label for="actuarial-exams">Actuarial Exams Passed</label>
+                <InputNumber id="actuarial-exams"
+                             class="form-control"
                              @bind-Value="profile.ActuarialExamsPassed" />
             </div>
 
         </div>
 
-        <hr />
+                <hr class="my-4" />
 
-        <h4>Eligibility Information</h4>
+                <h2 class="h4 mb-3">Eligibility Information</h2>
 
         <div class="mb-3">
-            <label>Residency Status</label>
+            <label for="residency-status">Residency Status</label>
 
-            <InputSelect class="form-select"
+            <InputSelect id="residency-status"
+                         class="form-select"
                          @bind-Value="profile.ResidencyStatus">
 
                 @foreach (var status in Enum.GetValues<ResidencyStatus>())
@@ -100,9 +116,10 @@ else
         </div>
 
         <div class="mb-3">
-            <label>Work Authorization</label>
+            <label for="work-authorization">Work Authorization</label>
 
-            <InputSelect class="form-select"
+            <InputSelect id="work-authorization"
+                         class="form-select"
                          @bind-Value="profile.WorkAuthorization">
 
                 @foreach (var authorization in Enum.GetValues<WorkAuthorization>())
@@ -123,7 +140,9 @@ else
 
         </button>
 
-    </EditForm>
+            </EditForm>
+        </div>
+    </div>
 }
 
 @if (!string.IsNullOrEmpty(message))

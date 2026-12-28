@@ -1,5 +1,6 @@
 .deadline-summary {
     border-left: 0.25rem solid;
+    background-color: #ffffff;
 }
 
 .deadline-summary.overdue {
@@ -24,6 +25,10 @@
     gap: 1rem;
     padding: 0.85rem 0;
     border-bottom: 1px solid #dee2e6;
+}
+
+.deadline-list-item:hover {
+    background-color: #f8fbff;
 }
 
 .deadline-list-item:last-child {

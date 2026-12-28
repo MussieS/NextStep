@@ -1,5 +1,7 @@
 html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    color: #1f2d3d;
+    background-color: #f4f7fb;
 }
 
 a, .btn-link {
@@ -17,7 +19,58 @@ a, .btn-link {
 }
 
 .content {
-    padding-top: 1.1rem;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+}
+
+.page-heading {
+    margin-bottom: 1.25rem;
+}
+
+.page-heading h1 {
+    color: #0b1f3a;
+    font-weight: 700;
+}
+
+.card {
+    border-radius: 0.65rem;
+}
+
+.form-control,
+.form-select {
+    border-color: #b8c7d9;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #1b6ec2;
+    box-shadow: 0 0 0 0.2rem rgba(27, 110, 194, 0.18);
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+.table thead th {
+    color: #0b1f3a;
+    background-color: #eef4fb;
+    border-bottom-color: #b8c7d9;
+}
+
+.badge {
+    font-weight: 600;
+}
+
+.alert {
+    border-radius: 0.65rem;
+}
+
+.empty-state {
+    color: #5f6b7a;
+    background-color: #ffffff;
+    border: 1px solid #dbe5f0;
+    border-radius: 0.65rem;
+    padding: 1.25rem;
 }
 
 h1:focus {

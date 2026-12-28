@@ -38,6 +38,12 @@ builder.Services.AddScoped<DashboardService>();
 
 builder.Services.AddScoped<DeadlineService>();
 
+builder.Services.AddScoped<
+    IOpportunityDocumentRepository,
+    OpportunityDocumentRepository>();
+
+builder.Services.AddScoped<OpportunityDocumentService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

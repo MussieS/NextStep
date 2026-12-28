@@ -86,6 +86,42 @@ namespace NextStep.Web.Migrations
                     b.ToTable("Opportunities");
                 });
 
+            modelBuilder.Entity("NextStep.Web.Models.OpportunityDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DocumentType")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OpportunityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OpportunityId");
+
+                    b.ToTable("OpportunityDocuments");
+                });
+
             modelBuilder.Entity("NextStep.Web.Models.StudentProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -130,6 +166,22 @@ namespace NextStep.Web.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("StudentProfiles");
+                });
+
+            modelBuilder.Entity("NextStep.Web.Models.OpportunityDocument", b =>
+                {
+                    b.HasOne("NextStep.Web.Models.Opportunity", "Opportunity")
+                        .WithMany("Documents")
+                        .HasForeignKey("OpportunityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Opportunity");
+                });
+
+            modelBuilder.Entity("NextStep.Web.Models.Opportunity", b =>
+                {
+                    b.Navigation("Documents");
                 });
 #pragma warning restore 612, 618
         }

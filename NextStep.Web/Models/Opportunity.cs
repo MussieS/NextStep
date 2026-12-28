@@ -45,4 +45,6 @@ public class Opportunity
         = WorkAuthorizationRequirement.NotSpecified;
 
     public int? MinimumActuarialExams { get; set; }
+
+    public List<OpportunityDocument> Documents { get; set; } = new();
 }

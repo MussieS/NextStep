@@ -12,30 +12,59 @@
 
 <PageTitle>My Opportunities</PageTitle>
 
-<h1>My Opportunities</h1>
+<div class="d-flex flex-column flex-sm-row justify-content-between
+            align-items-sm-center gap-3 page-heading">
+    <div>
+        <h1>My Opportunities</h1>
+        <p class="text-muted mb-0">
+            Track scholarships, internships, eligibility, and documents.
+        </p>
+    </div>
 
-<h3>@(isEditing ? "Edit Opportunity" : "Add Opportunity")</h3>
+    <button type="button"
+            class="btn btn-primary"
+            @onclick="OpenAddOpportunityForm">
+        Add Opportunity
+    </button>
+</div>
 
+@if (isOpportunityFormVisible)
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 pt-3">
+            <h2 class="h4 mb-0">
+                @(isEditing ? "Edit Opportunity" : "Add Opportunity")
+            </h2>
+        </div>
 
-<EditForm Model="newOpportunity" OnValidSubmit="SaveOpportunity" FormName="OpportunityForm">
+        <div class="card-body">
+            <EditForm Model="newOpportunity"
+                      OnValidSubmit="SaveOpportunity"
+                      FormName="OpportunityForm">
 
     @* General Information *@
 
-    <h4>General Information</h4>
+    <h3 class="h5">General Information</h3>
 
     <div class="mb-3">
-        <label>Opportunity Title</label>
-        <InputText class="form-control" @bind-Value="newOpportunity.Title" />
+        <label for="opportunity-title">Opportunity Title</label>
+        <InputText id="opportunity-title"
+                   class="form-control"
+                   @bind-Value="newOpportunity.Title" />
     </div>
 
     <div class="mb-3">
-        <label>Organization</label>
-        <InputText class="form-control" @bind-Value="newOpportunity.Organization" />
+        <label for="opportunity-organization">Organization</label>
+        <InputText id="opportunity-organization"
+                   class="form-control"
+                   @bind-Value="newOpportunity.Organization" />
     </div>
 
     <div class="mb-3">
-        <label>Opportunity Type</label>
-        <InputSelect class="form-select" @bind-Value="newOpportunity.Type">
+        <label for="opportunity-type">Opportunity Type</label>
+        <InputSelect id="opportunity-type"
+                     class="form-select"
+                     @bind-Value="newOpportunity.Type">
 
             <option value="@OpportunityType.Scholarship">
                 Scholarship
@@ -49,33 +78,45 @@
     </div>
 
     <div class="mb-3">
-        <label>Location</label>
-        <InputText class="form-control" @bind-Value="newOpportunity.Location" />
+        <label for="opportunity-location">Location</label>
+        <InputText id="opportunity-location"
+                   class="form-control"
+                   @bind-Value="newOpportunity.Location" />
     </div>
 
     <div class="mb-3">
-        <label>Application Deadline</label>
-        <InputDate class="form-control" @bind-Value="newOpportunity.Deadline" />
+        <label for="opportunity-deadline">Application Deadline</label>
+        <InputDate id="opportunity-deadline"
+                   class="form-control"
+                   @bind-Value="newOpportunity.Deadline" />
     </div>
 
     <div class="mb-3">
-        <label>Application URL</label>
-        <InputText class="form-control" @bind-Value="newOpportunity.ApplicationUrl" />
+        <label for="opportunity-url">Application URL</label>
+        <InputText id="opportunity-url"
+                   class="form-control"
+                   @bind-Value="newOpportunity.ApplicationUrl" />
     </div>
 
     <div class="mb-3">
-        <label>Description</label>
-        <InputTextArea class="form-control" @bind-Value="newOpportunity.Description" />
+        <label for="opportunity-description">Description</label>
+        <InputTextArea id="opportunity-description"
+                       class="form-control"
+                       @bind-Value="newOpportunity.Description" />
     </div>
 
     <div class="mb-3">
-        <label>Notes</label>
-        <InputTextArea class="form-control" @bind-Value="newOpportunity.Notes" />
+        <label for="opportunity-notes">Notes</label>
+        <InputTextArea id="opportunity-notes"
+                       class="form-control"
+                       @bind-Value="newOpportunity.Notes" />
     </div>
 
     <div class="mb-3">
-        <label>Application Status</label>
-        <InputSelect class="form-select" @bind-Value="newOpportunity.Status">
+        <label for="opportunity-status">Application Status</label>
+        <InputSelect id="opportunity-status"
+                     class="form-select"
+                     @bind-Value="newOpportunity.Status">
 
             @foreach (var status in Enum.GetValues<ApplicationStatus>())
             {
@@ -89,7 +130,7 @@
 
     <hr />
 
-    <h4>Eligibility Requirements</h4>
+    <h3 class="h5">Eligibility Requirements</h3>
 
     <p class="text-muted">
         Leave optional requirements blank if they are not specified.
@@ -98,30 +139,41 @@
     <div class="row">
 
         <div class="col-md-6 mb-3">
-            <label>Minimum GPA</label>
-            <InputNumber class="form-control" step="0.01" @bind-Value="newOpportunity.MinimumGPA" />
+            <label for="minimum-gpa">Minimum GPA</label>
+            <InputNumber id="minimum-gpa"
+                         class="form-control"
+                         step="0.01"
+                         @bind-Value="newOpportunity.MinimumGPA" />
         </div>
 
         <div class="col-md-6 mb-3">
-            <label>Minimum Actuarial Exams</label>
-            <InputNumber class="form-control" @bind-Value="newOpportunity.MinimumActuarialExams" />
+            <label for="minimum-exams">Minimum Actuarial Exams</label>
+            <InputNumber id="minimum-exams"
+                         class="form-control"
+                         @bind-Value="newOpportunity.MinimumActuarialExams" />
         </div>
 
         <div class="col-md-6 mb-3">
-            <label>Earliest Graduation Date</label>
-            <InputDate class="form-control" @bind-Value="newOpportunity.EarliestGraduationDate" />
+            <label for="earliest-graduation">Earliest Graduation Date</label>
+            <InputDate id="earliest-graduation"
+                       class="form-control"
+                       @bind-Value="newOpportunity.EarliestGraduationDate" />
         </div>
 
         <div class="col-md-6 mb-3">
-            <label>Latest Graduation Date</label>
-            <InputDate class="form-control" @bind-Value="newOpportunity.LatestGraduationDate" />
+            <label for="latest-graduation">Latest Graduation Date</label>
+            <InputDate id="latest-graduation"
+                       class="form-control"
+                       @bind-Value="newOpportunity.LatestGraduationDate" />
         </div>
 
     </div>
 
     <div class="mb-3">
-        <label>Eligible Majors</label>
-        <InputText class="form-control" placeholder="Mathematics, Computer Science, Statistics"
+        <label for="eligible-majors">Eligible Majors</label>
+        <InputText id="eligible-majors"
+                   class="form-control"
+                   placeholder="Mathematics, Computer Science, Statistics"
                    @bind-Value="newOpportunity.EligibleMajors" />
 
         <small class="text-muted">
@@ -130,9 +182,11 @@
     </div>
 
     <div class="mb-3">
-        <label>Residency Requirement</label>
+        <label for="residency-requirement">Residency Requirement</label>
 
-        <InputSelect class="form-select" @bind-Value="newOpportunity.ResidencyRequirement">
+        <InputSelect id="residency-requirement"
+                     class="form-select"
+                     @bind-Value="newOpportunity.ResidencyRequirement">
 
             @foreach (var requirement in Enum.GetValues<ResidencyRequirement>())
             {
@@ -145,9 +199,13 @@
     </div>
 
     <div class="mb-3">
-        <label>Work Authorization Requirement</label>
+        <label for="work-authorization-requirement">
+            Work Authorization Requirement
+        </label>
 
-        <InputSelect class="form-select" @bind-Value="newOpportunity.WorkAuthorizationRequirement">
+        <InputSelect id="work-authorization-requirement"
+                     class="form-select"
+                     @bind-Value="newOpportunity.WorkAuthorizationRequirement">
 
             @foreach (var requirement in Enum.GetValues<WorkAuthorizationRequirement>())
             {
@@ -176,7 +234,10 @@
         </button>
     }
 
-</EditForm>
+            </EditForm>
+        </div>
+    </div>
+}
 
 
 @* Display feedback messages. *@
@@ -194,8 +255,9 @@
 
 <div class="row mb-3">
     <div class="col-md-12 mb-3">
-        <label>Search Opportunities</label>
-        <input class="form-control"
+        <label for="opportunity-search">Search Opportunities</label>
+        <input id="opportunity-search"
+               class="form-control"
                placeholder="Search title, organization, location, or description"
                @bind="searchTerm"
                @bind:event="oninput"
@@ -203,8 +265,9 @@
     </div>
 
     <div class="col-md-3 mb-3">
-        <label>Opportunity Type</label>
-        <select class="form-select"
+        <label for="type-filter">Opportunity Type</label>
+        <select id="type-filter"
+                class="form-select"
                 @bind="selectedOpportunityType"
                 @bind:after="HideEligibilityDetailsIfFilteredOut">
             <option value="All">All Types</option>
@@ -218,8 +281,9 @@
     </div>
 
     <div class="col-md-3 mb-3">
-        <label>Application Status</label>
-        <select class="form-select"
+        <label for="status-filter">Application Status</label>
+        <select id="status-filter"
+                class="form-select"
                 @bind="selectedApplicationStatus"
                 @bind:after="HideEligibilityDetailsIfFilteredOut">
             <option value="All">All Statuses</option>
@@ -235,8 +299,9 @@
     </div>
 
     <div class="col-md-3 mb-3">
-        <label>Eligibility</label>
-        <select class="form-select"
+        <label for="eligibility-filter">Eligibility</label>
+        <select id="eligibility-filter"
+                class="form-select"
                 @bind="selectedEligibilityFilter"
                 @bind:after="HideEligibilityDetailsIfFilteredOut">
             <option value="All">All Eligibility Results</option>
@@ -254,8 +319,9 @@
     </div>
 
     <div class="col-md-3 mb-3">
-        <label>Sort By</label>
-        <select class="form-select"
+        <label for="sort-order">Sort By</label>
+        <select id="sort-order"
+                class="form-select"
                 @bind="selectedSortOrder"
                 @bind:after="HideEligibilityDetailsIfFilteredOut">
             <option value="DateAddedNewest">Date Added: Newest First</option>
@@ -375,6 +441,11 @@ else
 
                             </button>
 
+                            <a class="btn btn-outline-primary btn-sm ms-2"
+                               href="/opportunities/@opportunity.Id/documents">
+                                Documents
+                            </a>
+
                             @if (eligibilityResults.ContainsKey(opportunity.Id))
                             {
                                 <button class="btn btn-info btn-sm ms-2"
@@ -484,6 +555,9 @@ else
 
     // Determines whether an existing opportunity is being edited.
     private bool isEditing => newOpportunity.Id != 0;
+
+    // Controls whether the add/edit form is visible.
+    private bool isOpportunityFormVisible = false;
 
 
     // Creates a filtered and sorted collection without changing opportunities.
@@ -656,6 +730,7 @@ else
 
             // Reset the form.
             newOpportunity = new Opportunity();
+            isOpportunityFormVisible = false;
 
             // Refresh the opportunity table.
             await LoadOpportunities();
@@ -685,6 +760,7 @@ else
 
         // Populate the form with the selected opportunity.
         newOpportunity = opportunity;
+        isOpportunityFormVisible = true;
 
         message = string.Empty;
     }
@@ -694,7 +770,17 @@ else
     private void CancelEdit()
     {
         newOpportunity = new Opportunity();
+        isOpportunityFormVisible = false;
 
+        message = string.Empty;
+    }
+
+
+    // Opens a clean add form.
+    private void OpenAddOpportunityForm()
+    {
+        newOpportunity = new Opportunity();
+        isOpportunityFormVisible = true;
         message = string.Empty;
     }
 
@@ -723,6 +809,7 @@ else
                 if (newOpportunity.Id == id)
                 {
                     newOpportunity = new Opportunity();
+                    isOpportunityFormVisible = false;
                 }
 
                 if (selectedOpportunityId == id)

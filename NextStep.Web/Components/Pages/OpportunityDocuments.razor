@@ -1,0 +1,455 @@
+@page "/opportunities/{OpportunityId:int}/documents"
+
+@using Microsoft.JSInterop
+@using NextStep.Web.Enums
+@using NextStep.Web.Models
+@using NextStep.Web.Services
+
+@inject OpportunityService OpportunityService
+@inject OpportunityDocumentService OpportunityDocumentService
+@inject IJSRuntime JS
+
+<PageTitle>Opportunity Documents</PageTitle>
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading documents...</span>
+        </div>
+    </div>
+}
+else if (opportunity == null)
+{
+    <div class="alert alert-warning">
+        The selected opportunity was not found.
+    </div>
+
+    <a href="/opportunities" class="btn btn-primary">
+        Back to Opportunities
+    </a>
+}
+else
+{
+    <div class="page-heading">
+        <h1>Document Checklist</h1>
+        <h2 class="h4">@opportunity.Title</h2>
+        <p class="text-muted mb-1">@opportunity.Organization</p>
+        <p class="text-muted">
+            Application deadline:
+            @(opportunity.Deadline?.ToString("MMM d, yyyy")
+                ?? "Not specified")
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            @if (readiness.HasRequiredDocuments)
+            {
+                <div class="d-flex justify-content-between mb-2">
+                    <strong>Required Document Completion</strong>
+                    <span>
+                        @readiness.CompletedCount of
+                        @readiness.RequiredCount completed
+                    </span>
+                </div>
+
+                <div class="progress" style="height: 1.25rem;">
+                    <div class="progress-bar bg-success"
+                         role="progressbar"
+                         style="width: @(readiness.Percentage)%"
+                         aria-valuenow="@readiness.Percentage"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                        @readiness.Percentage%
+                    </div>
+                </div>
+            }
+            else
+            {
+                <strong>No required documents</strong>
+            }
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 pt-3">
+            <h2 class="h5 mb-0">
+                @(isEditing ? "Edit Document" : "Add Document")
+            </h2>
+        </div>
+
+        <div class="card-body">
+            <EditForm Model="newDocument"
+                      OnValidSubmit="SaveDocument"
+                      FormName="DocumentForm">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="document-title">Document Title</label>
+                        <InputText id="document-title"
+                                   class="form-control"
+                                   @bind-Value="newDocument.Title" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label for="document-type">Document Type</label>
+                        <InputSelect id="document-type"
+                                     class="form-select"
+                                     @bind-Value="newDocument.DocumentType">
+                            @foreach (var documentType in
+                                Enum.GetValues<DocumentType>())
+                            {
+                                <option value="@documentType">
+                                    @GetDocumentTypeLabel(documentType)
+                                </option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label for="document-status">Status</label>
+                        <InputSelect id="document-status"
+                                     class="form-select"
+                                     @bind-Value="newDocument.Status">
+                            @foreach (var status in
+                                Enum.GetValues<DocumentStatus>())
+                            {
+                                <option value="@status">
+                                    @GetDocumentStatusLabel(status)
+                                </option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label for="document-due-date">Due Date</label>
+                        <InputDate id="document-due-date"
+                                   class="form-control"
+                                   @bind-Value="newDocument.DueDate" />
+                    </div>
+
+                    <div class="col-12 mb-3">
+                        <div class="form-check">
+                            <InputCheckbox id="document-required"
+                                           class="form-check-input"
+                                           @bind-Value="newDocument.IsRequired" />
+                            <label for="document-required"
+                                   class="form-check-label">
+                                Required document
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="col-12 mb-3">
+                        <label for="document-notes">Notes</label>
+                        <InputTextArea id="document-notes"
+                                       class="form-control"
+                                       @bind-Value="newDocument.Notes" />
+                    </div>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary"
+                        disabled="@isSaving">
+                    @(isEditing ? "Save Changes" : "Add Document")
+                </button>
+
+                @if (isEditing)
+                {
+                    <button type="button"
+                            class="btn btn-secondary ms-2"
+                            disabled="@isSaving"
+                            @onclick="CancelEdit">
+                        Cancel
+                    </button>
+                }
+            </EditForm>
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="alert alert-info mt-3 mb-0">
+                    @message
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pt-3">
+            <h2 class="h5 mb-0">Document Checklist</h2>
+        </div>
+
+        <div class="card-body">
+            @if (documents.Count == 0)
+            {
+                <p class="text-muted mb-0">
+                    No documents have been added for this opportunity.
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Requirement</th>
+                                <th>Due Date</th>
+                                <th>Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var document in documents)
+                            {
+                                <tr>
+                                    <td>@document.Title</td>
+                                    <td>
+                                        @GetDocumentTypeLabel(
+                                            document.DocumentType)
+                                    </td>
+                                    <td>
+                                        <span class="badge
+                                            @GetDocumentStatusBadgeClass(
+                                                document.Status)">
+                                            @GetDocumentStatusLabel(
+                                                document.Status)
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge
+                                            @(document.IsRequired
+                                                ? "bg-primary"
+                                                : "bg-secondary")">
+                                            @(document.IsRequired
+                                                ? "Required"
+                                                : "Optional")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @(document.DueDate?.ToString(
+                                            "MMM d, yyyy")
+                                            ?? "Not specified")
+                                    </td>
+                                    <td>@document.Notes</td>
+                                    <td>
+                                        <button class="btn btn-warning btn-sm me-2"
+                                                disabled="@isSaving"
+                                                @onclick="() =>
+                                                    EditDocument(document)">
+                                            Edit
+                                        </button>
+
+                                        <button class="btn btn-danger btn-sm"
+                                                disabled="@isSaving"
+                                                @onclick="() =>
+                                                    DeleteDocument(document.Id)">
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <a href="/opportunities" class="btn btn-outline-primary mt-4">
+        Back to Opportunities
+    </a>
+}
+
+@code {
+    [Parameter]
+    public int OpportunityId { get; set; }
+
+    private Opportunity? opportunity;
+    private List<OpportunityDocument> documents = new();
+    private OpportunityDocument newDocument = new();
+    private DocumentReadiness readiness = new();
+    private string message = string.Empty;
+    private bool isLoading = true;
+    private bool isSaving = false;
+    private bool isEditing => newDocument.Id != 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPage();
+    }
+
+    private async Task LoadPage()
+    {
+        isLoading = true;
+
+        opportunity =
+            await OpportunityService.GetByIdAsync(OpportunityId);
+
+        if (opportunity == null)
+        {
+            isLoading = false;
+            return;
+        }
+
+        await LoadDocuments();
+
+        isLoading = false;
+    }
+
+    private async Task LoadDocuments()
+    {
+        documents =
+            await OpportunityDocumentService
+                .GetForOpportunityAsync(OpportunityId);
+        readiness =
+            await OpportunityDocumentService
+                .GetReadinessAsync(OpportunityId);
+    }
+
+    private async Task SaveDocument()
+    {
+        if (isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            if (isEditing)
+            {
+                bool updated =
+                    await OpportunityDocumentService.UpdateAsync(
+                        OpportunityId,
+                        newDocument);
+
+                message = updated
+                    ? "Document updated successfully."
+                    : "Document not found.";
+            }
+            else
+            {
+                await OpportunityDocumentService.AddAsync(
+                    OpportunityId,
+                    newDocument);
+
+                message = "Document added successfully.";
+            }
+
+            newDocument = new OpportunityDocument();
+            await LoadDocuments();
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void EditDocument(OpportunityDocument document)
+    {
+        newDocument = new OpportunityDocument
+        {
+            Id = document.Id,
+            OpportunityId = document.OpportunityId,
+            Title = document.Title,
+            DocumentType = document.DocumentType,
+            Status = document.Status,
+            IsRequired = document.IsRequired,
+            DueDate = document.DueDate,
+            Notes = document.Notes
+        };
+
+        message = string.Empty;
+    }
+
+    private void CancelEdit()
+    {
+        newDocument = new OpportunityDocument();
+        message = string.Empty;
+    }
+
+    private async Task DeleteDocument(int documentId)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Are you sure you want to delete this document?");
+
+        if (!confirmed || isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            bool deleted =
+                await OpportunityDocumentService.DeleteAsync(
+                    documentId,
+                    OpportunityId);
+
+            if (deleted)
+            {
+                if (newDocument.Id == documentId)
+                {
+                    newDocument = new OpportunityDocument();
+                }
+
+                message = "Document deleted successfully.";
+                await LoadDocuments();
+            }
+            else
+            {
+                message = "Document not found.";
+            }
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private static string GetDocumentTypeLabel(DocumentType documentType)
+    {
+        return documentType switch
+        {
+            DocumentType.CoverLetter => "Cover Letter",
+            DocumentType.RecommendationLetter => "Recommendation Letter",
+            DocumentType.PersonalStatement => "Personal Statement",
+            DocumentType.ExamResults => "Exam Results",
+            _ => documentType.ToString()
+        };
+    }
+
+    private static string GetDocumentStatusLabel(DocumentStatus status)
+    {
+        return status switch
+        {
+            DocumentStatus.NotStarted => "Not Started",
+            DocumentStatus.InProgress => "In Progress",
+            _ => status.ToString()
+        };
+    }
+
+    private static string GetDocumentStatusBadgeClass(
+        DocumentStatus status)
+    {
+        return status switch
+        {
+            DocumentStatus.Ready => "bg-success",
+            DocumentStatus.Submitted => "bg-primary",
+            DocumentStatus.InProgress => "bg-warning text-dark",
+            DocumentStatus.Requested => "bg-info text-dark",
+            _ => "bg-secondary"
+        };
+    }
+}
